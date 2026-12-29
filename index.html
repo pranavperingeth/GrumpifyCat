@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GrumpifyCat • CycleGAN</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ec;color:#202e27;font:16px system-ui}main{max-width:840px;margin:auto;padding:5vh 20px}header,form,.pair{display:flex;gap:14px;align-items:center}header{justify-content:space-between;font:bold 12px monospace;letter-spacing:2px}h1{font:normal clamp(42px,9vw,84px) Georgia;letter-spacing:-.055em;margin:36px 0 6px}em{color:#347457}p{line-height:1.55}form{flex-wrap:wrap;margin:28px 0 18px}select,button,label,a{font:600 15px system-ui;border:1px solid #abb6ad;border-radius:30px;padding:13px 19px;color:inherit;cursor:pointer;background:white}button{background:#194e39;color:white}button:disabled{opacity:.5;cursor:wait}figure{margin:0;flex:1;min-width:0}figcaption{padding:10px 0;font-weight:600}.box{display:grid;place-items:center;background:#e4e8dc;aspect-ratio:1;border-radius:20px;overflow:hidden;color:#466050;font-size:14px}.box img{width:100%;height:100%;object-fit:contain;min-height:0}.box img:not([src]){display:none}.box img[src]+span{display:none}#status{min-height:26px}a{display:inline-block}a[hidden]{display:none}details{border-top:1px solid #bdcabe;margin:28px 0;padding:20px 0}summary{cursor:pointer;font-weight:bold}details img{width:min(100%,480px);border-radius:12px}input{position:absolute;width:1px;height:1px;opacity:0}label:focus-within{outline:3px solid #367452}
+</style>
+<main><header><span> /ᐠ •ﻌ• ᐟ&#92; &nbsp; GRUMPIFYCAT</span><span>CYCLEGAN</span></header>
+<h1>Same cat, <em>new look.</em></h1>
+<p>Translate a portrait between Russian Blue and Grumpy Cat. Try a front-facing photo in good light.</p>
+<form id="controls"><label>＋ Choose photo<input type="file" id="photo" name="image" accept="image/jpeg,image/png,image/webp"></label>
+<select aria-label="Translation direction" name="direction" id="direction"><option value="AtoB">Russian Blue → Grumpy Cat</option><option value="BtoA">Grumpy Cat → Russian Blue</option></select>
+<button id="go">Translate →</button></form>
+<div class="pair"><figure><div class="box"><img id="inputPic" alt="Uploaded cat"><span>Choose a photo</span></div><figcaption>Original</figcaption></figure>
+<figure><div class="box"><img id="outputPic" alt="Translated cat"><span>128 × 128</span></div><figcaption>Translation</figcaption></figure></div>
+<p id="status" role="status">JPEG, PNG or WebP · Up to 8 MB</p><a id="save" hidden download="grumpify.png">Download PNG</a>
+<details open><summary>Training samples · Epoch 50</summary><p>Original → Translation → Reconstruction. The top row starts with a Russian Blue.</p><img src="/preview.jpg" alt="Two training examples showing translation in both directions"></details></main>
+<script>
+const el=id=>document.getElementById(id), file=el('photo'), form=el('controls'), msg=el('status'), out=el('outputPic'), save=el('save');
+let url;
+function clearResult(){out.removeAttribute('src');save.hidden=true;msg.textContent='';}
+form.onchange=e=>{clearResult();if(e.target===file){if(url)URL.revokeObjectURL(url);if(file.files.length)el('inputPic').src=url=URL.createObjectURL(file.files[0]);else el('inputPic').removeAttribute('src')}};
+form.onsubmit=async e=>{
+ e.preventDefault();clearResult();
+ if(!file.files.length){msg.textContent='Choose a photo first.';return}
+ const data=new FormData(form);for(const c of form.elements)c.disabled=true;
+ msg.textContent='Translating…';
+ try{
+ const res=await fetch('/translate',{method:'POST',body:data}),result=await res.json();
+ if(!res.ok)throw Error(result.detail||'Translation failed');
+ save.href=out.src='data:image/png;base64,'+result.generated_image;save.hidden=false;
+ msg.textContent=el('direction').selectedOptions[0].text+' · 128 × 128 PNG';
+ }catch(err){msg.textContent=err.message}finally{for(const c of form.elements)c.disabled=false}
+};
+</script></html>

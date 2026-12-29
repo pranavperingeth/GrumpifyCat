@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+python-multipart
+Pillow>=10
+torch>=2.2
+torchvision
